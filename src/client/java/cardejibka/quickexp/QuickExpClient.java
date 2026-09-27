@@ -10,6 +10,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.SwingAnimation;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -47,7 +48,7 @@ public class QuickExpClient implements ClientModInitializer {
                         : InteractionHand.OFF_HAND;
 
                 client.gameMode.useItem(player, hand);
-                player.swing(hand);
+                player.swing(hand, SwingAnimation.DEFAULT, true);  // ← Исправленная строка
                 tickCounter = THROW_DELAY_TICKS;
 
                 LOGGER.debug("Thrown XP bottle from {} (cooldown started)", hand);
