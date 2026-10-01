@@ -4,7 +4,10 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -36,9 +39,17 @@ public class QuickExpClient {
         if (!hasMain && !hasOff) return;
 
         InteractionHand hand = hasMain ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        ItemStack heldItem = player.getItemInHand(hand);
 
-        mc.gameMode.useItem(player, hand);
-        player.swing(hand);
+        SwingAnimation swingAnimation = heldItem.getInteractAnimation();
+
+        InteractionResult result = mc.gameMode.useItem(player, hand);
+        if (result instanceof InteractionResult.Success success) {
+            if (success.swingSource() == InteractionResult.SwingSource.PREDICTED) {
+                player.swing(hand, swingAnimation, false);
+            }
+            player.itemUsed(hand);
+        }
 
         LOGGER.debug("QuickExp: Thrown XP bottle from {}", hand);
     }
