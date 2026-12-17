@@ -5,7 +5,6 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -22,10 +21,11 @@ public class QuickExpClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        PayloadTypeRegistry.serverboundPlay().register(OptOutPacket.ID, OptOutPacket.CODEC);
-
+        // Отправляем пакет только если сервер (в том числе одиночный мир) поддерживает его
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            ClientPlayNetworking.send(new OptOutPacket());
+            if (ClientPlayNetworking.canSend(OptOutPacket.ID)) {
+                ClientPlayNetworking.send(new OptOutPacket());
+            }
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -34,8 +34,11 @@ public class QuickExpClient implements ClientModInitializer {
                 return;
             }
 
-            LocalPlayer player = client.player;
+            if (tickCounter > 0) {
+                tickCounter--;
+            }
 
+            LocalPlayer player = client.player;
             ItemStack mainHand = player.getMainHandItem();
             ItemStack offHand = player.getOffhandItem();
 
@@ -43,19 +46,15 @@ public class QuickExpClient implements ClientModInitializer {
                     (!offHand.isEmpty() && offHand.getItem() == Items.EXPERIENCE_BOTTLE);
 
             if (client.options.keyUse.isDown() && hasBottle && tickCounter <= 0) {
-                InteractionHand hand = !mainHand.isEmpty() && mainHand.getItem() == Items.EXPERIENCE_BOTTLE
+                InteractionHand hand = (!mainHand.isEmpty() && mainHand.getItem() == Items.EXPERIENCE_BOTTLE)
                         ? InteractionHand.MAIN_HAND
                         : InteractionHand.OFF_HAND;
 
                 client.gameMode.useItem(player, hand);
-                player.swing(hand, SwingAnimation.DEFAULT, true);  // ← Исправленная строка
+                player.swing(hand, SwingAnimation.DEFAULT, true);
                 tickCounter = THROW_DELAY_TICKS;
 
                 LOGGER.debug("Thrown XP bottle from {} (cooldown started)", hand);
-            }
-
-            if (tickCounter > 0) {
-                tickCounter--;
             }
         });
     }

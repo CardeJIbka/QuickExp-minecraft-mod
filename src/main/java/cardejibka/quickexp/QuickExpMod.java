@@ -1,15 +1,23 @@
 package cardejibka.quickexp;
 
+import cardejibka.quickexp.packets.OptOutPacket;
 import net.fabricmc.api.ModInitializer;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 public class QuickExpMod implements ModInitializer {
     public static final String MOD_ID = "quickexp";
-    private static final Logger LOGGER = LogManager.getLogger(MOD_ID);
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Initializing QuickExp Mod");
+        // Регистрируем пакет в общем инициализаторе (работает и для клиента, и для сервера)
+        PayloadTypeRegistry.serverboundPlay().register(OptOutPacket.ID, OptOutPacket.CODEC);
+
+        // Обязательный обработчик на стороне сервера, иначе будет Network Protocol Error
+        ServerPlayNetworking.registerGlobalReceiver(OptOutPacket.ID, (payload, context) -> {
+            context.server().execute(() -> {
+                // Игрок context.player() сообщил, что у него стоит клиентский мод (opt-out)
+            });
+        });
     }
 }
